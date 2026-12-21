@@ -1,4 +1,4 @@
-from neuron import (weighted_sum, sigmoid, mse, neuron, gradients, sigmoid_derivative, train_step, train, layer, forward, forward_all)
+from neuron import (weighted_sum, sigmoid, mse, neuron, gradients, sigmoid_derivative, train_step, train, layer, forward, forward_all, output_blame, layer_gradients, pass_blame_back, backprop, update_network, train_network)
 import math
 
 #weighted sum tests
@@ -234,3 +234,186 @@ assert forward_all([1, 2], deepNetwork)[-1] == forward([1, 2], deepNetwork)
 original = [0, 1]
 forward_all(original, xorNetwork)
 assert original == [0, 1]
+
+#tests output blame function
+blame = output_blame([0.2, 0.9], [0, 1])
+assert len(blame) == 2
+assert math.isclose(blame[0], 0.064, rel_tol=0.0001)
+assert math.isclose(blame[1], -0.018, rel_tol=0.0001)
+
+#tests layer gradient function
+wg, bg = layer_gradients([0.645656, 0.524979], [-0.204941])   # output layer
+assert math.isclose(wg[0][0], -0.132322, rel_tol=0.0001)
+assert math.isclose(wg[0][1], -0.107590, rel_tol=0.0001)
+assert math.isclose(bg[0], -0.204941, rel_tol=0.0001)
+
+wg, bg = layer_gradients([1, 0], [-0.046887, 0.051107])        # hidden layer
+assert math.isclose(wg[0][0], -0.046887, rel_tol=0.0001)
+assert math.isclose(wg[0][1], 0.0, abs_tol=1e-8)
+assert math.isclose(wg[1][0], 0.051107, rel_tol=0.0001)
+assert math.isclose(bg[1], 0.051107, rel_tol=0.0001)
+
+#pass blame back tests
+#pass_blame_back tests
+
+# smallNetwork: one output neuron, two hidden neurons
+newBlame = pass_blame_back([-0.204941], [[1.0, -1.0]], [0.645656, 0.524979])
+assert len(newBlame) == 2
+assert math.isclose(newBlame[0], -0.046887, rel_tol=0.0001)
+assert math.isclose(newBlame[1], 0.051107, rel_tol=0.0001)
+
+# your hand calculation: one output neuron, one hidden neuron
+newBlame = pass_blame_back([-0.264296], [[-1]], [0.622459])
+assert len(newBlame) == 1
+assert math.isclose(newBlame[0], 0.062111, rel_tol=0.0001)
+
+# two neurons in this layer, three inputs: the inner sum has two terms
+newBlame = pass_blame_back([0.5, -0.25], [[1, 2, 3], [4, -1, 0.5]], [0.2, 0.5, 0.9])
+assert len(newBlame) == 3
+assert math.isclose(newBlame[0], -0.08, rel_tol=0.0001)
+assert math.isclose(newBlame[1], 0.3125, rel_tol=0.0001)
+assert math.isclose(newBlame[2], 0.12375, rel_tol=0.0001)
+
+# two paths that cancel out
+newBlame = pass_blame_back([0.1, 0.1], [[1, -1], [-1, 1]], [0.3, 0.7])
+assert math.isclose(newBlame[0], 0.0, abs_tol=1e-8)
+assert math.isclose(newBlame[1], 0.0, abs_tol=1e-8)
+
+# zero weights: no connection, so no blame
+newBlame = pass_blame_back([0.3], [[0, 0]], [0.5, 0.5])
+assert newBlame == [0.0, 0.0]
+
+
+#backprop tests
+
+chainNetwork = [([[0.5]], [0]), ([[-1]], [0.5])]
+grads = backprop([1], [1], chainNetwork)
+assert len(grads) == 2
+assert math.isclose(grads[1][0][0][0], -0.164514, rel_tol=0.0001)   # dL/dw2
+assert math.isclose(grads[1][1][0], -0.264296, rel_tol=0.0001)      # dL/db2
+assert math.isclose(grads[0][0][0][0], 0.062111, rel_tol=0.0001)    # dL/dw1
+assert math.isclose(grads[0][1][0], 0.062111, rel_tol=0.0001)       # dL/db1
+
+
+smallNetwork = [
+    ([[0.5, -0.3], [0.2, 0.8]], [0.1, -0.1]),
+    ([[1.0, -1.0]], [0.2]),
+]
+grads = backprop([1, 0], [1], smallNetwork)
+assert math.isclose(grads[1][0][0][0], -0.132322, rel_tol=0.0001)
+assert math.isclose(grads[1][0][0][1], -0.107590, rel_tol=0.0001)
+assert math.isclose(grads[1][1][0], -0.204941, rel_tol=0.0001)
+assert math.isclose(grads[0][0][0][0], -0.046887, rel_tol=0.0001)
+assert math.isclose(grads[0][0][0][1], 0.0, abs_tol=1e-8)
+assert math.isclose(grads[0][0][1][0], 0.051107, rel_tol=0.0001)
+assert math.isclose(grads[0][0][1][1], 0.0, abs_tol=1e-8)
+assert math.isclose(grads[0][1][0], -0.046887, rel_tol=0.0001)
+assert math.isclose(grads[0][1][1], 0.051107, rel_tol=0.0001)
+
+
+for L in range(len(smallNetwork)):
+    assert len(grads[L][0]) == len(smallNetwork[L][0])
+    assert len(grads[L][1]) == len(smallNetwork[L][1])
+    for j in range(len(smallNetwork[L][0])):
+        assert len(grads[L][0][j]) == len(smallNetwork[L][0][j])
+
+grads = backprop([1, 2], [1], deepNetwork)
+assert len(grads) == 3
+assert math.isclose(grads[2][0][0][0], -0.241404, rel_tol=0.0001)
+assert math.isclose(grads[2][1][0], -0.273092, rel_tol=0.0001)
+assert math.isclose(grads[1][0][1][0], 0.046919, rel_tol=0.0001)
+assert math.isclose(grads[1][1][1], 0.174458, rel_tol=0.0001)
+assert math.isclose(grads[0][0][0][1], -0.090631, rel_tol=0.0001)
+assert math.isclose(grads[0][0][2][0], 0.012435, rel_tol=0.0001)
+assert math.isclose(grads[0][1][1], -0.005882, rel_tol=0.0001)
+
+oneLayer = [([[0.3, 0.1]], [0.2])]
+grads = backprop([1, -2], [0], oneLayer)
+oldW, oldB = gradients([1, -2], [0.3, 0.1], 0.2, 0)
+assert math.isclose(grads[0][0][0][0], oldW[0], rel_tol=0.00001)
+assert math.isclose(grads[0][0][0][1], oldW[1], rel_tol=0.00001)
+assert math.isclose(grads[0][1][0], oldB, rel_tol=0.00001)
+
+#update_network tests
+smallNetwork = [
+    ([[0.5, -0.3], [0.2, 0.8]], [0.1, -0.1]),
+    ([[1.0, -1.0]], [0.2]),
+]
+grads = backprop([1, 0], [1], smallNetwork)
+newNetwork = update_network(smallNetwork, grads, 0.5)
+
+# layer 0 (hidden)
+assert math.isclose(newNetwork[0][0][0][0], 0.523444, rel_tol=0.00001)
+assert math.isclose(newNetwork[0][0][0][1], -0.3, rel_tol=0.00001)
+assert math.isclose(newNetwork[0][0][1][0], 0.174446, rel_tol=0.00001)
+assert math.isclose(newNetwork[0][0][1][1], 0.8, rel_tol=0.00001)
+assert math.isclose(newNetwork[0][1][0], 0.123444, rel_tol=0.00001)
+assert math.isclose(newNetwork[0][1][1], -0.125554, rel_tol=0.00001)
+# layer 1 (output)
+assert math.isclose(newNetwork[1][0][0][0], 1.066161, rel_tol=0.00001)
+assert math.isclose(newNetwork[1][0][0][1], -0.946205, rel_tol=0.00001)
+assert math.isclose(newNetwork[1][1][0], 0.302471, rel_tol=0.00001)
+
+# the original network is unchanged
+assert smallNetwork[0][0][0] == [0.5, -0.3]
+assert smallNetwork[1][1] == [0.2]
+
+# the update actually helps: the loss goes down
+before = (forward([1, 0], smallNetwork)[0] - 1) ** 2
+after = (forward([1, 0], newNetwork)[0] - 1) ** 2
+assert after < before
+
+
+#train_network tests
+xorStart = [
+    ([[0.5, -0.4], [-0.3, 0.6]], [0.1, -0.2]),
+    ([[0.7, -0.5]], [0.05]),
+]
+xorInputs = [[0, 0], [0, 1], [1, 0], [1, 1]]
+xorTargetLists = [[0], [1], [1], [0]]
+
+smallNetwork = [
+    ([[0.5, -0.3], [0.2, 0.8]], [0.1, -0.1]),
+    ([[1.0, -1.0]], [0.2]),
+]
+trained = train_network([[1, 0]], [[1]], smallNetwork, 0.5, 1)
+assert math.isclose(trained[0][0][0][0], 0.523444, rel_tol=0.00001)
+assert math.isclose(trained[0][1][1], -0.125554, rel_tol=0.00001)
+assert math.isclose(trained[1][0][0][1], -0.946205, rel_tol=0.00001)
+assert math.isclose(trained[1][1][0], 0.302471, rel_tol=0.00001)
+
+trained = train_network(xorInputs, xorTargetLists, xorStart, 1, 1)
+expectedW0 = [[0.496578, -0.401244], [-0.297653, 0.601079]]
+expectedB0 = [0.095160, -0.196576]
+expectedW1 = [[0.686529, -0.509980]]
+expectedB1 = [0.027229]
+for j in range(2):
+    for i in range(2):
+        assert math.isclose(trained[0][0][j][i], expectedW0[j][i], rel_tol=0.0001)
+    assert math.isclose(trained[0][1][j], expectedB0[j], rel_tol=0.0001)
+for i in range(2):
+    assert math.isclose(trained[1][0][0][i], expectedW1[0][i], rel_tol=0.0001)
+assert math.isclose(trained[1][1][0], expectedB1[0], rel_tol=0.0001)
+
+trained = train_network(xorInputs, xorTargetLists, xorStart, 1, 1000)
+preds = [forward(x, trained)[0] for x in xorInputs]
+expected = [0.503836, 0.485346, 0.514864, 0.495416]
+for p, e in zip(preds, expected):
+    assert math.isclose(p, e, abs_tol=0.001)
+
+trained = train_network(xorInputs, xorTargetLists, xorStart, 1, 5000)
+preds = [forward(x, trained)[0] for x in xorInputs]
+expected = [0.035311, 0.968992, 0.969990, 0.031651]
+for p, e in zip(preds, expected):
+    assert math.isclose(p, e, rel_tol=0.0001)
+assert math.isclose(mse(preds, [0, 1, 1, 0]), 0.001028, rel_tol=0.001)
+
+trained = train_network(xorInputs, xorTargetLists, xorStart, 5, 1000)
+preds = [forward(x, trained)[0] for x in xorInputs]
+expected = [0.035300, 0.968996, 0.970000, 0.031648]
+for p, e in zip(preds, expected):
+    assert math.isclose(p, e, rel_tol=0.0001)
+
+train_network(xorInputs, xorTargetLists, xorStart, 1, 5)
+assert xorStart[0][0] == [[0.5, -0.4], [-0.3, 0.6]]
+assert xorStart[1][1] == [0.05]
