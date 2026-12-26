@@ -1,4 +1,4 @@
-from neuron import (weighted_sum, sigmoid, mse, neuron, gradients, sigmoid_derivative, train_step, train, layer, forward, forward_all, output_blame, layer_gradients, pass_blame_back, backprop, update_network, train_network)
+from neuron import (weighted_sum, sigmoid, mse, neuron, gradients, sigmoid_derivative, train_step, train, layer, forward, forward_all, output_blame, layer_gradients, pass_blame_back, backprop, update_network, blank_network, add_networks, divide_network_by_inputs, train_network)
 import math
 
 #weighted sum tests
@@ -241,6 +241,12 @@ assert len(blame) == 2
 assert math.isclose(blame[0], 0.064, rel_tol=0.0001)
 assert math.isclose(blame[1], -0.018, rel_tol=0.0001)
 
+try:
+    output_blame([0.2, 0.9, 0.1], [0, 1])
+    assert False, "expected ValueError but nothing was raised"
+except ValueError:
+    pass
+
 #tests layer gradient function
 wg, bg = layer_gradients([0.645656, 0.524979], [-0.204941])   # output layer
 assert math.isclose(wg[0][0], -0.132322, rel_tol=0.0001)
@@ -254,7 +260,6 @@ assert math.isclose(wg[1][0], 0.051107, rel_tol=0.0001)
 assert math.isclose(bg[1], 0.051107, rel_tol=0.0001)
 
 #pass blame back tests
-#pass_blame_back tests
 
 # smallNetwork: one output neuron, two hidden neurons
 newBlame = pass_blame_back([-0.204941], [[1.0, -1.0]], [0.645656, 0.524979])
@@ -262,7 +267,7 @@ assert len(newBlame) == 2
 assert math.isclose(newBlame[0], -0.046887, rel_tol=0.0001)
 assert math.isclose(newBlame[1], 0.051107, rel_tol=0.0001)
 
-# your hand calculation: one output neuron, one hidden neuron
+# one output neuron, one hidden neuron
 newBlame = pass_blame_back([-0.264296], [[-1]], [0.622459])
 assert len(newBlame) == 1
 assert math.isclose(newBlame[0], 0.062111, rel_tol=0.0001)
@@ -282,6 +287,13 @@ assert math.isclose(newBlame[1], 0.0, abs_tol=1e-8)
 # zero weights: no connection, so no blame
 newBlame = pass_blame_back([0.3], [[0, 0]], [0.5, 0.5])
 assert newBlame == [0.0, 0.0]
+
+#diffent lengths raises value error
+try:
+    pass_blame_back([0.1, 0.1, 0.1], [[1, -1], [-1, 1]], [0.3, 0.7])
+    assert False, "expected ValueError but nothing was raised"
+except ValueError:
+    pass
 
 
 #backprop tests
@@ -363,6 +375,51 @@ before = (forward([1, 0], smallNetwork)[0] - 1) ** 2
 after = (forward([1, 0], newNetwork)[0] - 1) ** 2
 assert after < before
 
+#blank_network tests
+
+# right shape at every level, all zeros (layer sizes 3, 2, 1)
+assert blank_network(deepNetwork) == [
+    ([[0, 0], [0, 0], [0, 0]], [0, 0, 0]),
+    ([[0, 0, 0], [0, 0, 0]], [0, 0]),
+    ([[0, 0]], [0]),
+]
+
+# no layers
+assert blank_network([]) == []
+
+# every slot is its own list: changing one doesn't change the others
+b = blank_network(smallNetwork)
+b[0][0][0][0] = 5
+assert b[0][0][1][0] == 0
+assert b[1][0][0][0] == 0
+
+# the network passed in is unchanged
+assert smallNetwork[0][0][0] == [0.5, -0.3]
+
+#add_networks tests
+A = [([[1, 2], [3, 4]], [0.5, -0.5]), ([[1, -1]], [2])]
+B = [([[10, 20], [30, 40]], [1, 1]), ([[0.5, 0.5]], [-2])]
+
+# adds matching slots
+assert add_networks(A, B) == [([[11, 22], [33, 44]], [1.5, 0.5]), ([[1.5, -0.5]], [0])]
+
+# adding zeros changes nothing (catches wrong loop lengths: sizes 3, 2, 1)
+assert add_networks(deepNetwork, blank_network(deepNetwork)) == deepNetwork
+
+# neither input is changed
+assert A == [([[1, 2], [3, 4]], [0.5, -0.5]), ([[1, -1]], [2])]
+assert B == [([[10, 20], [30, 40]], [1, 1]), ([[0.5, 0.5]], [-2])]
+
+#divideNetworkByInputs tests
+
+# divide by 2 (a list of 2 samples)
+assert divide_network_by_inputs(A, [[0], [0]]) == [([[0.5, 1], [1.5, 2]], [0.25, -0.25]), ([[0.5, -0.5]], [1])]
+
+# divide by 1: unchanged
+assert divide_network_by_inputs(A, [[0]]) == A
+
+# the average of two identical networks is that network
+assert divide_network_by_inputs(add_networks(A, A), [[0], [0]]) == A
 
 #train_network tests
 xorStart = [

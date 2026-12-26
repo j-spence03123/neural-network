@@ -1,14 +1,14 @@
 import math
 
+
 #calculates the weighted sum of inputs vs weights + bias
 def weighted_sum(inputs,weights,bias):
     dotProduct = 0
     if(len(inputs) != len(weights)):
         errTxt = f"Input weight mismatch, {len(inputs)} inputs, {len(weights)} weights"
         raise ValueError(errTxt)
-    for i in range(len(inputs)):
-        multipliedItems = inputs[i] * weights[i]
-        dotProduct += multipliedItems
+    for currInput, weight in zip(inputs, weights):
+        dotProduct += currInput * weight
     dotProduct += bias
     return dotProduct
 
@@ -27,8 +27,8 @@ def mse(predictions, targets):
     if(len(predictions) != len(targets)):
         errTxt = f"Prediction target mismatch, {len(predictions)} predictions, {len(targets)} targets"
         raise ValueError(errTxt)
-    for i in range(len(predictions)):
-        squareSum += math.pow((predictions[i] - targets[i]), 2)
+    for prediction, target in zip(predictions,targets):
+        squareSum += math.pow((prediction - target), 2)
     return (1/len(predictions))*(squareSum)
 
 #takes a calculated sigmoid value as input and returns derivative
@@ -89,8 +89,8 @@ def layer(inputs, weightLists, biasLists):
         errTxt = f"Number of weights and biases don't match, {len(weightLists)} weights, {len(biasLists)} biases"
         raise ValueError(errTxt)
     predictions = []
-    for i in range(len(weightLists)):
-        predictions.append(neuron(inputs,weightLists[i],biasLists[i]))
+    for weight, bias in zip(weightLists, biasLists):
+        predictions.append(neuron(inputs, weight, bias))
     return predictions
 
 #forward propogation of inputs through a network, returning output of all stages
@@ -109,12 +109,13 @@ def forward(inputs, network):
     
 def output_blame(outputs,targets):
     blameList = []
-    for x in range(len(outputs)):
-            target = targets[x]
-            a = outputs[x]
-            aDeriv = sigmoid_derivative(a)
+    if(len(outputs) != len(targets)):
+        errTxt = f"Output and target lengths don't match, {len(outputs)} outputs, {len(targets)} targets"
+        raise ValueError(errTxt)
+    for target, output in zip(targets, outputs):
+            aDeriv = sigmoid_derivative(output)
             #dL/dz_k = 2(a_k − t_k) × a_k(1 − a_k)
-            dLdZ = ((2*(a - target)) * aDeriv)
+            dLdZ = ((2*(output - target)) * aDeriv)
             blameList.append(dLdZ)
     return blameList
 
@@ -126,12 +127,15 @@ def layer_gradients(layerInputs, blame):
         biasGradients.append(neuronBlame)
     return weightGradientLists, biasGradients
 
-def pass_blame_back(blame, weightLists, layerInputs):
+def pass_blame_back(blameList, weightLists, layerInputs):
     result = []
+    if(len(blameList) != len(weightLists)):
+            errTxt = f"Blame list and weight list lengths don't match, {len(blameList)} blames, {len(weightLists)} weights"
+            raise ValueError(errTxt)
     for i in range(len(layerInputs)):
         total = 0
-        for j in range(len(blame)):
-            total += blame[j] * weightLists[j][i]
+        for curr_blame, weights in zip(blameList, weightLists):
+            total += curr_blame * weights[i]
         result.append(total * (layerInputs[i] * (1 - layerInputs[i])))
     return result
 
@@ -186,7 +190,7 @@ def add_networks(network1, network2):
             addedNetwork[L][1][j] = network1[L][1][j] + network2[L][1][j]
     return addedNetwork
 
-def divideNetworkByInputs(network, inputs):
+def divide_network_by_inputs(network, inputs):
     dividedNetwork = blank_network(network)
     for L in range(len(network)):
         for j in range(len(network[L][0])):
@@ -204,6 +208,6 @@ def train_network(all_inputs, all_targets, network, learning_rate, epochs):
         for inputNum in range(len(all_inputs)):
             grads = backprop(all_inputs[inputNum], all_targets[inputNum], newNetwork)
             new_grads = add_networks(new_grads, grads)
-        new_grads = divideNetworkByInputs(new_grads, all_inputs)
+        new_grads = divide_network_by_inputs(new_grads, all_inputs)
         newNetwork = update_network(newNetwork, new_grads, learning_rate)  
     return newNetwork
