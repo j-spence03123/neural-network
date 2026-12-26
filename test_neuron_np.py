@@ -1,6 +1,6 @@
 import numpy as np
 import math
-from neuron_np import sigmoid, layer, forward_all, forward, output_blame, layer_gradients, pass_blame_back, backprop, update_network, blank_network, add_networks, train_network
+from neuron_np import sigmoid, layer, forward_all, forward, output_blame, layer_gradients, pass_blame_back, backprop, update_network, blank_network, add_networks, train_network, layer_gradients_batch, pass_blame_back, pass_blame_back_batch, backprop_batch, train_network_batch
 from neuron import sigmoid as list_sigmoid
 from neuron import layer as list_layer
 from neuron import forward_all as list_forward_all
@@ -184,3 +184,60 @@ for (w, b), (origW, origB) in zip(npStart, xorStart, strict=True):
 trained = train_network(xorX, xorT, npStart, 1, 5000)
 preds = [forward(x, trained)[0] for x in xorX]
 assert np.allclose(preds, [0.035311, 0.968992, 0.969990, 0.031651], atol=1e-4)
+
+# numpy layer with a batch: one row per sample
+X = np.array([[1.0, 2.0], [0.0, 0.0], [-1.0, 3.0], [0.5, -2.0]])
+W = np.array([[1.0, 0.0], [0.0, 1.0], [1.0, 1.0]])
+b = np.array([0.0, 0.0, -3.0])
+out = layer(X, W, b)
+assert out.shape == (4, 3)
+for row, x in zip(out, X, strict=True):
+    assert np.allclose(row, list_layer(x.tolist(), W.tolist(), b.tolist()))
+
+# batch layer_gradients: 4 samples, 3 inputs, 2 neurons
+inputsB = np.array([[1.0, 2.0, 3.0], [0.0, 1.0, 0.5], [2.0, -1.0, 1.0], [0.5, 0.5, 0.5]])
+blameB = np.array([[0.1, -0.2], [0.3, 0.0], [-0.1, 0.4], [0.2, 0.1]])
+wg, bg = layer_gradients_batch(inputsB, blameB)
+singles = [layer_gradients(i, bl) for i, bl in zip(inputsB, blameB, strict=True)]
+assert wg.shape == (2, 3) and bg.shape == (2,)
+assert np.allclose(wg, sum(s[0] for s in singles))
+assert np.allclose(bg, sum(s[1] for s in singles))
+
+# batch pass_blame_back: 4 samples, 2 neurons, 3 inputs
+WB = np.array([[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]])
+actsB = np.array([[0.5, 0.6, 0.7], [0.1, 0.2, 0.3], [0.9, 0.8, 0.5], [0.4, 0.5, 0.6]])
+back = pass_blame_back_batch(blameB, WB, actsB)
+assert back.shape == (4, 3)
+for row, bl, a in zip(back, blameB, actsB, strict=True):
+    assert np.allclose(row, pass_blame_back(bl, WB, a))
+
+# blame for 3 neurons, but the weights only have 2
+try:
+    pass_blame_back_batch(np.ones((4, 3)), WB, actsB)
+    assert False, "expected ValueError but nothing was raised"
+except ValueError:
+    pass
+
+# backprop_batch: same as adding up the single-sample gradients
+npDeep = to_np(deepList)
+XB = np.array([[1.0, 2.0], [0.0, 1.0], [-1.0, 0.5], [2.0, -1.0]])
+TB = np.array([[1.0], [0.0], [1.0], [0.0]])
+total = blank_network(npDeep)
+for x, t in zip(XB, TB, strict=True):
+    total = add_networks(total, backprop(x, t, npDeep))
+for (wg, bg), (tw, tb) in zip(backprop_batch(XB, TB, npDeep), total, strict=True):
+    assert wg.shape == tw.shape and bg.shape == tb.shape
+    assert np.allclose(wg, tw) and np.allclose(bg, tb)
+
+# train_network_batch: same as train_network
+one = train_network(xorX, xorT, npStart, 1, 100)
+batch = train_network_batch(xorX, xorT, npStart, 1, 100)
+for (w, b), (bw, bb) in zip(one, batch, strict=True):
+    assert np.allclose(w, bw) and np.allclose(b, bb)
+
+# targets with the wrong shape: (4,) instead of (4, 1)
+try:
+    output_blame(np.full((4, 1), 0.5), np.array([0.0, 1.0, 1.0, 0.0]))
+    assert False, "expected ValueError but nothing was raised"
+except ValueError:
+    pass

@@ -12,7 +12,7 @@ def layer(inputs, weight_lists, bias_lists):
     if(len(weight_lists) != len(bias_lists)):
         errTxt = f"Number of weights and biases don't match, {len(weight_lists)} weights, {len(bias_lists)} biases"
         raise ValueError(errTxt)
-    dot_product = (weight_lists @ inputs) + bias_lists
+    dot_product = (inputs @ weight_lists.T) + bias_lists
     predictions = sigmoid(dot_product)
     return predictions
 
@@ -27,7 +27,7 @@ def forward(inputs, network):
     return final_output[-1]
 
 def output_blame(outputs,targets):
-    if(len(outputs) != len(targets)):
+    if(outputs.shape != targets.shape):
         errTxt = f"Output and target lengths don't match, {len(outputs)} outputs, {len(targets)} targets"
         raise ValueError(errTxt)
     a = np.array(outputs)
@@ -39,11 +39,21 @@ def layer_gradients(layer_inputs, blame):
     bias_gradient_lists = blame
     return weight_gradient_lists, bias_gradient_lists
 
-def pass_blame_back(blameList, weightLists, layer_inputs):
-    if(len(blameList) != len(weightLists)):
-        errTxt = f"Blame list and weight list lengths don't match, {len(blameList)} blames, {len(weightLists)} weights"
+def layer_gradients_batch(layer_inputs, blame):
+    weight_gradient_lists = blame.T @ layer_inputs
+    bias_gradient_lists = np.sum(blame, axis=0)
+    return weight_gradient_lists, bias_gradient_lists
+
+def pass_blame_back(blame_list, weight_lists, layer_inputs):
+    if(len(blame_list) != len(weight_lists)):
+        errTxt = f"Blame list and weight list lengths don't match, {len(blame_list)} blames, {len(weight_lists)} weights"
         raise ValueError(errTxt)
-    total = weightLists.T @ blameList
+    total = weight_lists.T @ blame_list
+    deriv = layer_inputs * (1 - layer_inputs)
+    return total * deriv
+
+def pass_blame_back_batch(blame_list, weight_lists, layer_inputs):
+    total = blame_list @ weight_lists
     deriv = layer_inputs * (1 - layer_inputs)
     return total * deriv
 
@@ -55,6 +65,17 @@ def backprop(inputs, targets, network):
         grads.append(layer_gradients(stages[L], blame))
         if L != 0:
             blame = pass_blame_back(blame, network[L][0], stages[L])
+    forward_network = list(reversed(grads))
+    return forward_network
+
+def backprop_batch(inputs, targets, network):
+    stages = forward_all(inputs, network)
+    blame = output_blame(stages[-1], targets)
+    grads = []
+    for L in range(len(network) - 1, -1, -1):
+        grads.append(layer_gradients_batch(stages[L], blame))
+        if L != 0:
+            blame = pass_blame_back_batch(blame, network[L][0], stages[L])
     forward_network = list(reversed(grads))
     return forward_network
 
@@ -90,4 +111,11 @@ def train_network(all_inputs, all_targets, network, learning_rate, epochs):
             grads = backprop(curr_input, target, new_network)
             new_grads = add_networks(new_grads, grads)
         new_network = update_network(new_network, new_grads, (learning_rate/len(all_inputs)))
+    return new_network
+
+def train_network_batch(all_inputs, all_targets, network, learning_rate, epochs):
+    new_network = list(network)
+    for epoch in range(epochs):
+        grads = backprop_batch(all_inputs, all_targets, new_network)
+        new_network = update_network(new_network, grads, learning_rate/len(all_inputs))
     return new_network
