@@ -1,6 +1,6 @@
 import numpy as np
 import math
-from neuron_np import sigmoid, layer, forward_all, forward, output_blame, layer_gradients, pass_blame_back, backprop, update_network, blank_network, add_networks, train_network, layer_gradients_batch, pass_blame_back, pass_blame_back_batch, backprop_batch, train_network_batch, make_batches, shuffle_data, train_mini_batches
+from neuron_np import sigmoid, layer, forward_all, forward, output_blame, layer_gradients, pass_blame_back, backprop, update_network, blank_network, add_networks, train_network, layer_gradients_batch, pass_blame_back, pass_blame_back_batch, backprop_batch, train_network_batch, make_batches, shuffle_data, train_mini_batches, init_network
 from neuron import sigmoid as list_sigmoid
 from neuron import layer as list_layer
 from neuron import forward_all as list_forward_all
@@ -281,3 +281,17 @@ assert np.allclose(forward(xorX, mini)[:, 0], [0.019, 0.983, 0.984, 0.017], atol
 
 # 4. the starting network isn't changed
 assert same_network(npStart, to_np(xorStart))
+
+# init_network
+net = init_network([784, 30, 10], np.random.default_rng(0))
+assert [w.shape for w, b in net] == [(30, 784), (10, 30)]
+assert [b.shape for w, b in net] == [(30,), (10,)]
+assert abs(net[0][0].std() * np.sqrt(784) - 1) < 0.05    # spread is 1/sqrt(inputs)
+assert abs(net[0][0].mean()) < 0.002                     # centred on 0
+assert all(not b.any() for w, b in net)                  # biases are zero
+assert forward(np.ones((5, 784)), net).shape == (5, 10)  # works on a batch
+
+# any number of layers
+net = init_network([2, 3, 2, 1], np.random.default_rng(0))
+assert [w.shape for w, b in net] == [(3, 2), (2, 3), (1, 2)]
+assert [b.shape for w, b in net] == [(3,), (2,), (1,)]

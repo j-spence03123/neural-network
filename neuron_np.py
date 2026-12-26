@@ -138,3 +138,12 @@ def train_mini_batches(all_inputs, all_targets, network, learning_rate, epochs, 
             grads = backprop_batch(inputs, targets, new_network)
             new_network = update_network(new_network, grads, learning_rate/len(inputs))
     return new_network
+
+def init_network(layer_sizes, rng):
+    network = []
+    for L in range(1, len(layer_sizes)):
+        weights = rng.normal(size=(layer_sizes[L], layer_sizes[L-1]))
+        smaller_weights = weights / np.sqrt(layer_sizes[L-1])
+        biases = np.zeros(layer_sizes[L])
+        network.append((smaller_weights, biases))
+    return network
