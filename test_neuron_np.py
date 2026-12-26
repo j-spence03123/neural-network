@@ -1,8 +1,12 @@
 import numpy as np
 import math
-from neuron_np import sigmoid
+from neuron_np import sigmoid, layer, forward_all, forward, output_blame, layer_gradients, pass_blame_back, backprop, update_network, blank_network, add_networks, train_network
 from neuron import sigmoid as list_sigmoid
-#from neuron_np import sigmoi
+from neuron import layer as list_layer
+from neuron import forward_all as list_forward_all
+from neuron import backprop as list_backprop
+from neuron import update_network as list_update_network
+from neuron import train_network as list_train_network
 
 #numpy sigmoid tests
 
@@ -16,7 +20,7 @@ assert out.shape == zs.shape
 expected = np.array([list_sigmoid(z) for z in zs])
 assert np.allclose(out, expected)
  
-# 3. extreme values: right answers AND no overflow along the way
+# 3. extreme values: right answers and no overflow along the way
 with np.errstate(over="raise", invalid="raise", divide="raise"):
     out = sigmoid(np.array([-1000.0, -1.0, 0.0, 1.0, 1000.0]))
 assert np.allclose(out, [0.0, 0.268941, 0.5, 0.731059, 1.0], atol=1e-6)
@@ -35,8 +39,148 @@ zs = np.array([-1.0, 0.0, 1.0])
 sigmoid(zs)
 assert np.array_equal(zs, [-1.0, 0.0, 1.0])
 
-# 7. works on a 2-D array (you'll need this for mini-batches later)
+# 7. works on a 2-D array 
 grid = np.array([[0.0, 1.0, -1.0], [2.0, -2.0, 0.0]])
 out = sigmoid(grid)
 assert out.shape == (2, 3)
 assert np.allclose(out[1], [list_sigmoid(2), list_sigmoid(-2), 0.5])
+
+# numpy layer tests
+x = np.array([1.0, 2.0])
+W = np.array([[1.0, 0.0], [0.0, 1.0], [1.0, 1.0]])
+b = np.array([0.0, 0.0, -3.0])
+
+# 1. one output per neuron
+out = layer(x, W, b)
+assert out.shape == (3,)
+assert np.allclose(out, [0.731059, 0.880797, 0.5])
+
+# 2. matches the old layer
+assert np.allclose(out, list_layer([1, 2], [[1, 0], [0, 1], [1, 1]], [0, 0, -3]))
+
+# 3. 3 neurons but only 1 bias
+try:
+    layer(x, W, np.array([5.0]))
+    assert False, "expected ValueError but nothing was raised"
+except ValueError:
+    pass
+
+# numpy forward tests
+smallList = [([[0.5, -0.3], [0.2, 0.8]], [0.1, -0.1]), ([[1.0, -1.0]], [0.2])]
+smallNp = [(np.array(w), np.array(b)) for w, b in smallList]
+
+# 1. every stage, inputs first
+stages = forward_all(np.array([1.0, 0.0]), smallNp)
+assert len(stages) == 3
+assert np.allclose(stages[0], [1, 0])
+assert np.allclose(stages[1], [0.645656, 0.524979])
+assert np.allclose(stages[2], [0.579489])
+
+# 2. matches the old version
+for new, old in zip(stages, list_forward_all([1, 0], smallList), strict=True):
+    assert np.allclose(new, old)
+
+# 3. forward returns only the final output
+assert np.allclose(forward(np.array([1.0, 0.0]), smallNp), [0.579489])
+
+# 4. no layers: the inputs come straight back
+assert np.allclose(forward(np.array([1.0, 2.0]), []), [1, 2])
+
+# numpy backprop helper tests
+blame = np.array([0.1, -0.2])
+
+# output_blame
+out = output_blame(np.array([0.8, 0.3]), np.array([1.0, 0.0]))
+assert np.allclose(out, [-0.064, 0.126])
+assert out.shape == (2,)
+
+#layer_gradients: row j = neuron j, column i = input i
+wg, bg = layer_gradients(np.array([1.0, 2.0, 3.0]), blame)
+assert wg.shape == (2, 3)
+assert np.allclose(wg, [[0.1, 0.2, 0.3], [-0.2, -0.4, -0.6]])
+assert np.allclose(bg, [0.1, -0.2])
+
+# pass_blame_back
+W = np.array([[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]])
+back = pass_blame_back(blame, W, np.array([0.5, 0.6, 0.7]))
+assert back.shape == (3,)
+assert np.allclose(back, [-0.175, -0.192, -0.189])
+
+# numpy backprop tests
+def to_np(network):
+    return [(np.array(w, dtype=float), np.array(b, dtype=float)) for w, b in network]
+
+deepList = [
+    ([[1, -1], [0.5, 0.5], [-1, 2]], [0, 0.5, -1]),
+    ([[1, 1, 1], [-1, 0, 1]], [0, 0.2]),
+    ([[2, -3]], [0.1]),
+]
+
+cases = [
+    ([1.0, 0.0], [1.0], smallList),
+    ([1.0, 2.0], [1.0], deepList),
+]
+for x, t, net in cases:
+    npNet = to_np(net)
+    grads = backprop(np.array(x), np.array(t), npNet)
+    oldGrads = list_backprop(x, t, net)
+    assert len(grads) == len(net)
+    for (wg, bg), (oldW, oldB), (w, b) in zip(grads, oldGrads, npNet, strict=True):
+        assert wg.shape == w.shape and bg.shape == b.shape
+        assert np.allclose(wg, oldW)
+        assert np.allclose(bg, oldB)
+
+# numpy update_network tests
+npNet = to_np(deepList)
+grads = backprop(np.array([1.0, 2.0]), np.array([1.0]), npNet)
+newNet = update_network(npNet, grads, 0.5)
+oldNew = list_update_network(deepList, list_backprop([1.0, 2.0], [1.0], deepList), 0.5)
+
+# 1. matches the old version
+assert len(newNet) == len(deepList)
+for (w, b), (oldW, oldB) in zip(newNet, oldNew, strict=True):
+    assert np.allclose(w, oldW)
+    assert np.allclose(b, oldB)
+    assert w.shape == np.array(oldW).shape
+    assert b.shape == np.array(oldB).shape
+
+# 2. the original network isn't changed
+for (w, b), (origW, origB) in zip(npNet, deepList, strict=True):
+    assert np.array_equal(w, origW)
+    assert np.array_equal(b, origB)
+
+# numpy blank_network and add_networks tests
+npDeep = to_np(deepList)
+blank = blank_network(npDeep)
+doubled = add_networks(npDeep, npDeep)
+same = add_networks(npDeep, blank)
+assert len(blank) == len(doubled) == len(same) == 3
+for (w, b), (zw, zb), (dw, db), (sw, sb) in zip(npDeep, blank, doubled, same, strict=True):
+    assert zw.shape == dw.shape == w.shape
+    assert zb.shape == db.shape == b.shape
+    assert not zw.any() and not zb.any()
+    assert np.array_equal(dw, w * 2) and np.array_equal(db, b * 2)
+    assert np.array_equal(sw, w) and np.array_equal(sb, b)
+
+# numpy train_network tests
+xorStart = [([[0.5, -0.4], [-0.3, 0.6]], [0.1, -0.2]), ([[0.7, -0.5]], [0.05])]
+xorX = np.array([[0.0, 0.0], [0.0, 1.0], [1.0, 0.0], [1.0, 1.0]])
+xorT = np.array([[0.0], [1.0], [1.0], [0.0]])
+npStart = to_np(xorStart)
+
+# 1. matches the old version after 10 epochs, shapes included
+trained = train_network(xorX, xorT, npStart, 1, 10)
+oldTrained = list_train_network(xorX.tolist(), xorT.tolist(), xorStart, 1, 10)
+for (w, b), (oldW, oldB) in zip(trained, oldTrained, strict=True):
+    assert w.shape == np.array(oldW).shape and b.shape == np.array(oldB).shape
+    assert np.allclose(w, oldW)
+    assert np.allclose(b, oldB)
+
+# 2. the starting network isn't changed
+for (w, b), (origW, origB) in zip(npStart, xorStart, strict=True):
+    assert np.array_equal(w, origW) and np.array_equal(b, origB)
+
+# 3. learns XOR
+trained = train_network(xorX, xorT, npStart, 1, 5000)
+preds = [forward(x, trained)[0] for x in xorX]
+assert np.allclose(preds, [0.035311, 0.968992, 0.969990, 0.031651], atol=1e-4)
