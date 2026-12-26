@@ -1,6 +1,6 @@
 import numpy as np
 import math
-from neuron_np import sigmoid, layer, forward_all, forward, output_blame, layer_gradients, pass_blame_back, backprop, update_network, blank_network, add_networks, train_network, layer_gradients_batch, pass_blame_back, pass_blame_back_batch, backprop_batch, train_network_batch
+from neuron_np import sigmoid, layer, forward_all, forward, output_blame, layer_gradients, pass_blame_back, backprop, update_network, blank_network, add_networks, train_network, layer_gradients_batch, pass_blame_back, pass_blame_back_batch, backprop_batch, train_network_batch, make_batches, shuffle_data, train_mini_batches
 from neuron import sigmoid as list_sigmoid
 from neuron import layer as list_layer
 from neuron import forward_all as list_forward_all
@@ -241,3 +241,43 @@ try:
     assert False, "expected ValueError but nothing was raised"
 except ValueError:
     pass
+
+# make_batches: 5 samples in batches of 2 gives sizes 2, 2, 1
+
+X5 = np.arange(10.0).reshape(5, 2)
+T5 = np.arange(5.0).reshape(5, 1)
+batches = list(make_batches(X5, T5, 2))
+assert [len(x) for x, t in batches] == [2, 2, 1]
+assert np.array_equal(np.concatenate([x for x, t in batches]), X5)
+assert np.array_equal(np.concatenate([t for x, t in batches]), T5)
+
+# shuffle_data: row i of X5 starts with 2*i, and its target is i
+sx, st = shuffle_data(X5, T5, np.random.default_rng(0))
+assert sx.shape == X5.shape and st.shape == T5.shape
+assert np.array_equal(sx[:, 0], st[:, 0] * 2)            # pairs stay together
+assert np.array_equal(np.sort(st[:, 0]), T5[:, 0])       # nothing lost or repeated
+assert not np.array_equal(st, T5)                        # the order changed
+assert np.array_equal(X5, np.arange(10.0).reshape(5, 2)) # original unchanged
+
+# train_mini_batches
+def same_network(net1, net2):
+    return all(np.allclose(w1, w2) and np.allclose(b1, b2)
+               for (w1, b1), (w2, b2) in zip(net1, net2, strict=True))
+
+# 1. one batch holding everything = the full-batch version
+mini = train_mini_batches(xorX, xorT, npStart, 1, 100, 4, np.random.default_rng(0))
+assert same_network(mini, train_network_batch(xorX, xorT, npStart, 1, 100))
+
+# 2. one epoch with batches of 3: sizes 3 then 1, so two updates
+mini = train_mini_batches(xorX, xorT, npStart, 1, 1, 3, np.random.default_rng(0))
+sx, st = shuffle_data(xorX, xorT, np.random.default_rng(0))
+step1 = train_network_batch(sx[:3], st[:3], npStart, 1, 1)
+step2 = train_network_batch(sx[3:], st[3:], step1, 1, 1)
+assert same_network(mini, step2)
+
+# 3. learns XOR in batches of 2
+mini = train_mini_batches(xorX, xorT, npStart, 1, 5000, 2, np.random.default_rng(0))
+assert np.allclose(forward(xorX, mini)[:, 0], [0.019, 0.983, 0.984, 0.017], atol=0.002)
+
+# 4. the starting network isn't changed
+assert same_network(npStart, to_np(xorStart))

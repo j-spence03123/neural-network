@@ -46,7 +46,7 @@ def layer_gradients_batch(layer_inputs, blame):
 
 def pass_blame_back(blame_list, weight_lists, layer_inputs):
     if(len(blame_list) != len(weight_lists)):
-        errTxt = f"Blame list and weight list lengths don't match, {len(blame_list)} blames, {len(weight_lists)} weights"
+        errTxt = f"Blame list and weight list shape don't match, {blame_list.shape} blames, {blame_list.shape} weights"
         raise ValueError(errTxt)
     total = weight_lists.T @ blame_list
     deriv = layer_inputs * (1 - layer_inputs)
@@ -118,4 +118,23 @@ def train_network_batch(all_inputs, all_targets, network, learning_rate, epochs)
     for epoch in range(epochs):
         grads = backprop_batch(all_inputs, all_targets, new_network)
         new_network = update_network(new_network, grads, learning_rate/len(all_inputs))
+    return new_network
+
+def make_batches(inputs, targets, batch_size):
+    for i in range(0, len(inputs), batch_size):
+        yield inputs[i:i + batch_size], targets[i:i + batch_size]
+
+def shuffle_data(inputs, targets, rng):
+    indexes = rng.permutation(len(inputs))
+    shuffled_inputs = inputs[indexes]
+    shuffled_targets = targets[indexes]
+    return shuffled_inputs, shuffled_targets
+
+def train_mini_batches(all_inputs, all_targets, network, learning_rate, epochs, batch_size, rng):
+    new_network = list(network)
+    for epoch in range(epochs):
+        shuffled_inputs, shuffled_targets = shuffle_data(all_inputs, all_targets, rng)
+        for inputs, targets in make_batches(shuffled_inputs, shuffled_targets, batch_size):
+            grads = backprop_batch(inputs, targets, new_network)
+            new_network = update_network(new_network, grads, learning_rate/len(inputs))
     return new_network
