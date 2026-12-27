@@ -33,3 +33,7 @@ class Dense(Layer):
         self.bias_grads = np.sum(blame, axis=0)
         total = blame @ self.weights
         return total
+
+    def update(self, learning_rate):
+        self.weights = (self.weights - (learning_rate * self.weight_grads))
+        self.biases = (self.biases - (learning_rate * self.bias_grads))
