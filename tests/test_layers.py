@@ -1,7 +1,7 @@
-from neuron_np import init_network
+from old.neuron_np import init_network
 import numpy as np
 from activations import Sigmoid
-from neuron_np import layer, layer_gradients_batch
+from old.neuron_np import layer, layer_gradients_batch
 from layers import Dense
 
 dense = Dense(3, 2, Sigmoid(), np.random.default_rng(0))

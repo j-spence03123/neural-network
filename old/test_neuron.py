@@ -1,4 +1,4 @@
-from neuron import (weighted_sum, sigmoid, mse, neuron, gradients, sigmoid_derivative, train_step, train, layer, forward, forward_all, output_blame, layer_gradients, pass_blame_back, backprop, update_network, blank_network, add_networks, divide_network_by_inputs, train_network)
+from old.neuron import (weighted_sum, sigmoid, mse, neuron, gradients, sigmoid_derivative, train_step, train, layer, forward, forward_all, output_blame, layer_gradients, pass_blame_back, backprop, update_network, blank_network, add_networks, divide_network_by_inputs, train_network)
 import math
 
 #weighted sum tests
