@@ -23,3 +23,14 @@ class Sigmoid(Activation):
 
     def backward(self, z, a, grad):
         return grad * a * (1 - a)
+
+class Softmax(Activation):
+
+    def forward(self, z):
+        safe_z = z - np.max(z, axis=1, keepdims=True)
+        exp_z = np.exp(safe_z) 
+        return exp_z / np.sum(exp_z, axis=1, keepdims=True)
+
+    #currently using simple diff calc, must be used with cross entropy
+    def backward(self, z, a, grad):
+        return grad
