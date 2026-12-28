@@ -34,3 +34,4 @@ class Softmax(Activation):
     #currently using simple diff calc, must be used with cross entropy
     def backward(self, z, a, grad):
         return grad
+
