@@ -1,5 +1,5 @@
 import numpy as np
-from losses import MSE, Cross_Entropy
+from network.losses import MSE, Cross_Entropy
 
 outputs = np.array([[0.8, 0.3], [0.5, 0.5], [0.1, 0.9], [0.6, 0.2]])
 targets = np.array([[1.0, 0.0], [0.0, 1.0], [0.0, 1.0], [1.0, 0.0]])

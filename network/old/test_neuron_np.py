@@ -1,12 +1,12 @@
 import numpy as np
 import math
-from old.neuron_np import sigmoid, layer, forward_all, forward, output_blame, layer_gradients, pass_blame_back, backprop, update_network, blank_network, add_networks, train_network, layer_gradients_batch, pass_blame_back, pass_blame_back_batch, backprop_batch, train_network_batch, make_batches, shuffle_data, train_mini_batches, init_network
-from old.neuron import sigmoid as list_sigmoid
-from old.neuron import layer as list_layer
-from old.neuron import forward_all as list_forward_all
-from old.neuron import backprop as list_backprop
-from old.neuron import update_network as list_update_network
-from old.neuron import train_network as list_train_network
+from network.old.neuron_np import sigmoid, layer, forward_all, forward, output_blame, layer_gradients, pass_blame_back, backprop, update_network, blank_network, add_networks, train_network, layer_gradients_batch, pass_blame_back, pass_blame_back_batch, backprop_batch, train_network_batch, make_batches, shuffle_data, train_mini_batches, init_network
+from network.old.neuron import sigmoid as list_sigmoid
+from network.old.neuron import layer as list_layer
+from network.old.neuron import forward_all as list_forward_all
+from network.old.neuron import backprop as list_backprop
+from network.old.neuron import update_network as list_update_network
+from network.old.neuron import train_network as list_train_network
 
 #numpy sigmoid tests
 

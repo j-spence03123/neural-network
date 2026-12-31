@@ -1,9 +1,9 @@
 import numpy as np
-from activations import Sigmoid, Softmax
-from layers import Dense
-from losses import Cross_Entropy
-from neural_network import Network
-from train import train
+from network.activations import Sigmoid, Softmax
+from network.layers import Dense
+from network.losses import Cross_Entropy
+from network.neural_network import Network
+from network.train import train
 
 # 3 classes: both inputs low, only the second high, only the first high
 X = np.array([[0.0, 0.0], [0.1, 0.2], [0.0, 1.0], [0.2, 0.9], [1.0, 0.0], [0.9, 0.1]])
