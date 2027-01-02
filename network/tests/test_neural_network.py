@@ -1,9 +1,9 @@
 import numpy as np
-from activations import Sigmoid
-from layers import Dense
-from losses import MSE
-from neural_network import Network
-from old.neuron_np import forward, train_network_batch
+from network.activations import Sigmoid
+from network.layers import Dense
+from network.losses import MSE
+from network.neural_network import Network
+from network.old.neuron_np import forward, train_network_batch
 
 X = np.array([[0.0, 0.0], [0.0, 1.0], [1.0, 0.0], [1.0, 1.0]])
 T = np.array([[0.0], [1.0], [1.0], [0.0]])

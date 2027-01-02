@@ -1,5 +1,5 @@
 import numpy as np
-from mnist import load, one_hot, accuracy
+from network.mnist import load, one_hot, accuracy
 
 # one_hot
 assert np.array_equal(one_hot(np.array([2, 0]), 3), [[0, 0, 1], [1, 0, 0]])

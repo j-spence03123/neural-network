@@ -1,8 +1,8 @@
-from old.neuron_np import init_network
+from network.old.neuron_np import init_network
 import numpy as np
-from activations import Sigmoid
-from old.neuron_np import layer, layer_gradients_batch
-from layers import Dense
+from network.activations import Sigmoid
+from network.old.neuron_np import layer, layer_gradients_batch
+from network.layers import Dense
 
 dense = Dense(3, 2, Sigmoid(), np.random.default_rng(0))
 w, b = init_network([3, 2], np.random.default_rng(0))[0]

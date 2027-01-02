@@ -1,5 +1,5 @@
 import numpy as np
-from activations import Softmax
+from network.activations import Softmax
 
 np.seterr(over="raise", invalid="raise")   # turn overflow and nan into errors
 

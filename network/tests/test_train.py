@@ -1,10 +1,10 @@
 import numpy as np
-from activations import Sigmoid
-from layers import Dense
-from losses import MSE
-from neural_network import Network
-from train import train, make_batches
-from old.neuron_np import train_network_batch
+from network.activations import Sigmoid
+from network.layers import Dense
+from network.losses import MSE
+from network.neural_network import Network
+from network.train import train, make_batches
+from network.old.neuron_np import train_network_batch
 X = np.array([[1.0, 2.0], [3.0, 4.0], [5.0, 6.0], [7.0, 8.0]])
 T = np.array([[10.0], [30.0], [50.0], [70.0]])   # target = first input * 10
 
