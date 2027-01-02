@@ -30,14 +30,15 @@ python -m pip install -r requirements.txt
 ```
 python -m network.train_mnist
 ```
-4. Start both servers: 
-```
-python -m network.server
-```
-5. (in separate terminal) 
+4. Build the website:
 ```
 cd web
 npm install
-npm run dev
+npm run build
+cd ..
 ```
-6. Then open http://localhost:5173 and draw a digit.
+5. Start the server: 
+```
+python -m network.server
+```
+6. Then open http://localhost:5000 and draw a digit.
