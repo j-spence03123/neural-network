@@ -26,7 +26,7 @@ def predict():
     one_image = centered.reshape(1, 784)
     probabilities  = network.forward(one_image)
     answer = np.argmax(probabilities)
-    return {"digit": int(answer)}
+    return {"digit": int(answer), "probabilities": probabilities[0].tolist()}
 
 if __name__ == "__main__":
     app.run(port=5000, debug=True)

@@ -1,9 +1,13 @@
-import { useRef, type PointerEvent } from 'react'
+import { useState, useRef, type PointerEvent } from 'react'
 
 
 function Canvas() {
     const canvasRef = useRef<HTMLCanvasElement>(null)
     const smallRef = useRef<HTMLCanvasElement>(null)
+    const [digit, setDigit] = useState<number | null>(null)
+    const [guesses, setGuesses] = useState<{ digit: number; probability: number }[]>([])
+    const lastPrediction = useRef(0)
+    
     function clearButton() {
         const canvas = canvasRef.current
         if (!canvas) return
@@ -13,6 +17,7 @@ function Canvas() {
         
         pen.fillStyle = "black"
         pen.fillRect(0, 0, 280, 280)
+        setDigit(null)
     }
     
     function shrink(){
@@ -46,7 +51,11 @@ function Canvas() {
             body: JSON.stringify({ pixels: numbers }),
         })
         const result = await response.json()
-        console.log(result)
+        const probabilities: number[] = result.probabilities
+        const pairs = probabilities.map((p,i) => ({digit:i, probability: p}))
+        pairs.sort((a, b) => b.probability - a.probability)
+        setGuesses(pairs)
+        setDigit(result.digit)
     }
     function handleDown(event: PointerEvent<HTMLCanvasElement>) {
         const x = event.nativeEvent.offsetX
@@ -87,11 +96,18 @@ function Canvas() {
         pen.stroke()
         pen.beginPath()
         pen.moveTo(x,y)
+        const now = performance.now()
+
+        if(now - lastPrediction.current >= 100){
+            lastPrediction.current = now
+            predict()
+        }
+        
     }
 
     return (
         <>
-            <canvas className = "bg-black" width = "280" height = "280" ref={canvasRef} onPointerDown={handleDown} onPointerMove={handleMove}> Canvas test </canvas>
+            <canvas className = "bg-black justify" width = "280" height = "280" ref={canvasRef} onPointerDown={handleDown} onPointerMove={handleMove} onPointerUp={predict}> Canvas test </canvas>
             <canvas 
                 ref = {smallRef}
                 width = "28"
@@ -99,8 +115,16 @@ function Canvas() {
                 className = "bg-black w-[140px] h-[140px] [image-rendering:pixelated]"
             /> 
             <button onClick={clearButton}> Clear </button>
-            <button onClick={shrink}> Shrink </button>
-            <button onClick={predict}> Predict </button>
+            <p>Prediction: {digit}</p>
+            <ul>
+                {guesses.map((guess) => (
+                    <li key={guess.digit}>
+                        {guess.digit}: {(guess.probability * 100).toFixed(1)}%
+                        <div className="h-4 bg-green-500" style={{width: `${guess.probability * 200}px` }}> </div>
+                    </li>
+                ))}
+            </ul>
+            
         </>
     )
 }
