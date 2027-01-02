@@ -149,9 +149,9 @@ function Canvas() {
 
     return (
         <>
-            <div className= "flex justify-center gap-8 p-8">
+            <div className= "flex flex-wrap justify-center gap-8 p-8">
                 <div>
-                    <canvas className = "bg-black justify" width = "280" height = "280" ref={canvasRef} onPointerDown={handleDown} onPointerMove={handleMove} onPointerUp={predict}> Canvas test </canvas>
+                    <canvas className = "bg-black justify touch-none" width = "280" height = "280" ref={canvasRef} onPointerDown={handleDown} onPointerMove={handleMove} onPointerUp={predict}> Canvas test </canvas>
                     <p className = "mt-4">What the network sees:</p>
                     <canvas 
                         ref = {smallRef}
