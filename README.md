@@ -21,23 +21,24 @@ I learned the math behind neural networks, and how they are written in code. My 
 The network was trained on MNIST with consistent number sizes and centering, so when I first loaded the network anything not drawn like it was inaccurate. I fixed it by centering and resizing the images before passing it to the network. After fixing I went from 0/3 on small drawings to 3/3.
 
 ## How to run it
-1. Install Numpy and Flask: 
+1. Install requirements:
 ```
-python -m pip install numpy flask
+python -m pip install -r requirements.txt
 ```
 2. Make a `data` folder in `network/`, then download the [MNIST data](https://storage.googleapis.com/tensorflow/tf-keras-datasets/mnist.npz) and save it as `network/data/mnist.npz`.
 3. Train the network:
 ```
 python -m network.train_mnist
 ```
-4. Start both servers: 
-```
-python -m network.server
-```
-5. (in separate terminal) 
+4. Build the website:
 ```
 cd web
 npm install
-npm run dev
+npm run build
+cd ..
 ```
-6. Then open http://localhost:5173 and draw a digit.
+5. Start the server: 
+```
+python -m network.server
+```
+6. Then open http://localhost:5000 and draw a digit.
