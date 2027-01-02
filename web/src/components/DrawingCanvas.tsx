@@ -1,4 +1,5 @@
 import { useState, useRef, type PointerEvent } from 'react'
+import Predictions from './Prediction.tsx'
 
 
 function Canvas() {
@@ -159,17 +160,7 @@ function Canvas() {
                     /> 
                     <button onClick={clearButton}> Clear </button>
                 </div>
-                <div className = "w-64">
-                    <p>Prediction: {digit}</p>
-                    <ul>
-                        {guesses.map((guess) => (
-                            <li key={guess.digit}>
-                                {guess.digit}: {(guess.probability * 100).toFixed(1)}%
-                                <div className="h-4 bg-green-500" style={{width: `${guess.probability * 200}px` }}> </div>
-                            </li>
-                        ))}
-                    </ul>
-                </div>
+                <Predictions digit={digit} guesses={guesses}/>
             </div>
         </>
     )
