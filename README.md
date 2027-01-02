@@ -1,5 +1,7 @@
 # Handwritten digit recogniser
 
+**[Try it live](https://digits.jasonspence.dev/)**
+
 A handwritten digit recogniser built from scratch with Python and Numpy, no PyTorch or TensorFlow - I wrote layers, backpropagation, training loop etc. myself. TypeScript + React for the website. Achieves 97%+ accuracy on MNIST test images.
 
 ![Drawing a digit and seeing the prediction](images/screenshot.png)
