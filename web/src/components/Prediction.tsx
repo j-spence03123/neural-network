@@ -1,4 +1,3 @@
-import {useState} from 'react'
 
 type PredictionsProps = {
     digit: number | null

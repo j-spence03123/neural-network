@@ -152,13 +152,14 @@ function Canvas() {
             <div className= "flex justify-center gap-8 p-8">
                 <div>
                     <canvas className = "bg-black justify" width = "280" height = "280" ref={canvasRef} onPointerDown={handleDown} onPointerMove={handleMove} onPointerUp={predict}> Canvas test </canvas>
+                    <p className = "mt-4">What the network sees:</p>
                     <canvas 
                         ref = {smallRef}
                         width = "28"
                         height = "28"
                         className = "bg-black w-[140px] h-[140px] [image-rendering:pixelated]"
                     /> 
-                    <button onClick={clearButton}> Clear </button>
+                    <button className="mt-4 px-4 py-2 rounded bg-blue-500 text-white" onClick={clearButton}> Clear </button>
                 </div>
                 <Predictions digit={digit} guesses={guesses}/>
             </div>
